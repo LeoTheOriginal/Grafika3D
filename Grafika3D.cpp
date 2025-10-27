@@ -43,6 +43,13 @@ static unsigned g_height = 768;
 
 static inline float deg2rad(float d) { return d * 3.1415926535f / 180.0f; }
 
+// polerowane z³oto
+static const GLfloat PolishedGoldAmbient[4] = { 0.247250f, 0.224500f, 0.064500f, 1.0f };
+static const GLfloat PolishedGoldDiffuse[4] = { 0.346150f, 0.314300f, 0.090300f, 1.0f };
+static const GLfloat PolishedGoldSpecular[4] = { 0.797357f, 0.723991f, 0.208006f, 1.0f };
+static const GLfloat PolishedGoldShininess = 83.2f;
+
+
 // ---------- Zamienniki GLU ----------
 static void perspectiveGL(double fovY, double aspect, double zNear, double zFar)
 {
@@ -323,6 +330,14 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
     const float apex_z = 0.0f;
     const float base_y = -height / 2.0f;
 
+    // --- Materia³: polerowane z³oto (tylko na czas rysowania sto¿ka) ---
+    glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_ENABLE_BIT);
+    glDisable(GL_COLOR_MATERIAL); // kolory glColor nie zmieniaj¹ ju¿ materia³u
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, PolishedGoldAmbient);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, PolishedGoldDiffuse);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, PolishedGoldSpecular);
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, PolishedGoldShininess);
+
     // Rysowanie œcian bocznych sto¿ka
     glBegin(GL_TRIANGLES);
     for (int i = 0; i < segments; i++)
@@ -380,6 +395,9 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
         glVertex3f(x, base_y, z);
     }
     glEnd();
+
+    glPopAttrib(); 
+
 }
 
 // Rysowanie sfery z normalnymi
