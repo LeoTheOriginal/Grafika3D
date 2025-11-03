@@ -1,4 +1,6 @@
 #include "pch.h"
+#include <cmath>
+#include <vector>
 
 typedef sf::Event    sfe;
 typedef sf::Keyboard sfk;
@@ -7,6 +9,7 @@ typedef sf::Keyboard sfk;
 static float g_R = 6.0f;
 static float g_theta = 90.0f;
 static float g_phi = 90.0f;
+static float g_time = 0.0f;
 static bool g_orthographic = false;
 static float g_fov = 60.0f;
 
@@ -28,6 +31,8 @@ static bool g_showTriangle = true;
 static bool g_showCube = true;
 static bool g_showCone = true;
 static bool g_showSphere = true;
+static bool g_showWaveSurface = true;  // kontrolka widocznoœci
+static float g_waveTime = 0.0f;        // dla animacji fali
 
 // Parametry oœwietlenia
 static bool g_lightingEnabled = true;
@@ -497,6 +502,49 @@ static void drawLightMarker()
     }
 }
 
+static void drawWaveSurface(float size = 2.0f, int resolution = 40)
+{
+    glEnable(GL_DEPTH_TEST);
+    glDepthMask(GL_TRUE);
+
+    // U¿yj materia³u z³ota tak jak sto¿ek
+    glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_ENABLE_BIT);
+    glDisable(GL_COLOR_MATERIAL);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, PolishedGoldAmbient);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, PolishedGoldDiffuse);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, PolishedGoldSpecular);
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, PolishedGoldShininess);
+
+    const float halfSize = size * 0.5f;
+    const float step = size / (float)resolution;
+
+    for (int i = 0; i < resolution; i++) {
+        glBegin(GL_QUAD_STRIP);
+        for (int j = 0; j <= resolution; j++) {
+            float x1 = -halfSize + i * step;
+            float x2 = -halfSize + (i + 1) * step;
+            float z = -halfSize + j * step;
+
+            float y1 = 0.15f * sinf(3.0f * x1 + g_waveTime) * cosf(3.0f * z + g_waveTime);
+            float y2 = 0.15f * sinf(3.0f * x2 + g_waveTime) * cosf(3.0f * z + g_waveTime);
+
+            float dx1 = 0.15f * 3.0f * cosf(3.0f * x1 + g_waveTime) * cosf(3.0f * z + g_waveTime);
+            float dz1 = -0.15f * 3.0f * sinf(3.0f * x1 + g_waveTime) * sinf(3.0f * z + g_waveTime);
+            float dx2 = 0.15f * 3.0f * cosf(3.0f * x2 + g_waveTime) * cosf(3.0f * z + g_waveTime);
+            float dz2 = -0.15f * 3.0f * sinf(3.0f * x2 + g_waveTime) * sinf(3.0f * z + g_waveTime);
+
+            glNormal3f(-dx1, 1.0f, -dz1);
+            glVertex3f(x1, y1, z);
+
+            glNormal3f(-dx2, 1.0f, -dz2);
+            glVertex3f(x2, y2, z);
+        }
+        glEnd();
+    }
+
+    glPopAttrib();
+}
+
 static void renderScene()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -531,6 +579,11 @@ static void renderScene()
     glRotatef(g_rotY, 0.0f, 1.0f, 0.0f);
     glRotatef(g_rotZ, 0.0f, 0.0f, 1.0f);
     glScalef(g_scaleX, g_scaleY, g_scaleZ);
+
+    if (g_showWaveSurface)
+    {
+        drawWaveSurface();
+    }
 
     if (g_showTriangle)
     {
@@ -586,6 +639,7 @@ int main()
     setupProjection(g_width, g_height);
 
     sf::Clock deltaClock;
+    sf::Clock animClock;
     ImGui::SFML::Init(window);
 
     while (window.isOpen())
@@ -605,6 +659,7 @@ int main()
         }
 
         ImGui::SFML::Update(window, deltaClock.restart());
+        g_waveTime = animClock.getElapsedTime().asSeconds() * 2.0f;
 
         // Okno kontroli kamery
         ImGui::Begin("Camera");
@@ -734,16 +789,17 @@ int main()
         ImGui::Checkbox("Show Cube", &g_showCube);
         ImGui::Checkbox("Show Cone", &g_showCone);
         ImGui::Checkbox("Show Sphere", &g_showSphere);
+        ImGui::Checkbox("Show Wave Surface", &g_showWaveSurface);
 
         ImGui::Spacing();
         if (ImGui::Button("Show All"))
         {
-            g_showTriangle = g_showCube = g_showCone = g_showSphere = true;
+            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = true;
         }
         ImGui::SameLine();
         if (ImGui::Button("Hide All"))
         {
-            g_showTriangle = g_showCube = g_showCone = g_showSphere = false;
+            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = false;
         }
         ImGui::End();
 
