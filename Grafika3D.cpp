@@ -5,7 +5,6 @@
 typedef sf::Event    sfe;
 typedef sf::Keyboard sfk;
 
-// Parametry kamery
 static float g_R = 6.0f;
 static float g_theta = 90.0f;
 static float g_phi = 90.0f;
@@ -13,7 +12,6 @@ static float g_time = 0.0f;
 static bool g_orthographic = false;
 static float g_fov = 60.0f;
 
-// Parametry transformacji sceny
 static float g_scaleX = 1.0f;
 static float g_scaleY = 1.0f;
 static float g_scaleZ = 1.0f;
@@ -26,15 +24,14 @@ static float g_rotX = 0.0f;
 static float g_rotY = 0.0f;
 static float g_rotZ = 0.0f;
 
-// Kontrolki widocznoœci obiektów
 static bool g_showTriangle = true;
 static bool g_showCube = true;
 static bool g_showCone = true;
 static bool g_showSphere = true;
-static bool g_showWaveSurface = true;  // kontrolka widocznoœci
-static float g_waveTime = 0.0f;        // dla animacji fali
+static bool g_showWaveSurface = true;  
+static bool g_showTransparentQuad = true;  
+static float g_waveTime = 0.0f;       
 
-// Parametry oœwietlenia
 static bool g_lightingEnabled = true;
 static float g_lightPosX = 2.0f;
 static float g_lightPosY = 3.0f;
@@ -46,9 +43,15 @@ static float g_specularStrength = 1.0f;
 static unsigned g_width = 1024;
 static unsigned g_height = 768;
 
+static bool g_mousePressed = false;
+static float g_lastMouseX = 0.0f;
+static float g_lastMouseY = 0.0f;
+static float g_mouseSensitivity = 0.3f; 
+
+static int g_screenshotCounter = 0;
+
 static inline float deg2rad(float d) { return d * 3.1415926535f / 180.0f; }
 
-// polerowane z³oto
 static const GLfloat PolishedGoldAmbient[4] = { 0.247250f, 0.224500f, 0.064500f, 1.0f };
 static const GLfloat PolishedGoldDiffuse[4] = { 0.346150f, 0.314300f, 0.090300f, 1.0f };
 static const GLfloat PolishedGoldSpecular[4] = { 0.797357f, 0.723991f, 0.208006f, 1.0f };
@@ -133,21 +136,16 @@ static void setupLighting()
 {
     if (g_lightingEnabled)
     {
-        // W³¹cz oœwietlenie
         glEnable(GL_LIGHTING);
         glEnable(GL_LIGHT0);
 
-        // W³¹cz normalizacjê wektorów normalnych (wa¿ne przy skalowaniu)
         glEnable(GL_NORMALIZE);
 
-        // W³¹cz œledzenie koloru materia³u
         glEnable(GL_COLOR_MATERIAL);
         glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
 
-        // Pozycja œwiat³a (w przestrzeni œwiata)
         GLfloat lightPos[] = { g_lightPosX, g_lightPosY, g_lightPosZ, 1.0f };
 
-        // Kolor ambient (œwiat³o otoczenia)
         GLfloat lightAmbient[] = {
             g_ambientStrength,
             g_ambientStrength,
@@ -155,7 +153,6 @@ static void setupLighting()
             1.0f
         };
 
-        // Kolor diffuse (œwiat³o rozproszone)
         GLfloat lightDiffuse[] = {
             g_diffuseStrength,
             g_diffuseStrength,
@@ -163,7 +160,6 @@ static void setupLighting()
             1.0f
         };
 
-        // Kolor specular (œwiat³o odbite/b³ysk)
         GLfloat lightSpecular[] = {
             g_specularStrength,
             g_specularStrength,
@@ -176,7 +172,6 @@ static void setupLighting()
         glLightfv(GL_LIGHT0, GL_DIFFUSE, lightDiffuse);
         glLightfv(GL_LIGHT0, GL_SPECULAR, lightSpecular);
 
-        // W³aœciwoœci materia³u dla efektów specular
         GLfloat matSpecular[] = { 0.5f, 0.5f, 0.5f, 1.0f };
         GLfloat matShininess[] = { 50.0f };
         glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, matSpecular);
@@ -211,13 +206,11 @@ static void setupGL()
 
     glShadeModel(GL_SMOOTH);
 
-    // Pocz¹tkowa konfiguracja oœwietlenia
     setupLighting();
 }
 
 static void drawAxes(float lenPos = 2.0f, float lenNeg = 2.0f)
 {
-    // Wy³¹czamy oœwietlenie dla osi
     glDisable(GL_LIGHTING);
     glDisable(GL_DEPTH_TEST);
 
@@ -241,7 +234,6 @@ static void drawAxes(float lenPos = 2.0f, float lenNeg = 2.0f)
 
     glEnable(GL_DEPTH_TEST);
 
-    // Przywracamy oœwietlenie jeœli by³o w³¹czone
     if (g_lightingEnabled)
     {
         glEnable(GL_LIGHTING);
@@ -250,7 +242,7 @@ static void drawAxes(float lenPos = 2.0f, float lenNeg = 2.0f)
 
 static void drawCubeWire(float s = 1.2f)
 {
-    // Wy³¹czamy oœwietlenie dla konturów
+
     glDisable(GL_LIGHTING);
 
     const float a = s * 0.5f;
@@ -261,19 +253,17 @@ static void drawCubeWire(float s = 1.2f)
     glLineWidth(2.5f);
     glColor3f(0.10f, 0.10f, 0.10f);
     glBegin(GL_LINES);
-    // dolna podstawa
+
     glVertex3f(-a, -a, -a); glVertex3f(a, -a, -a);
     glVertex3f(a, -a, -a); glVertex3f(a, -a, a);
     glVertex3f(a, -a, a); glVertex3f(-a, -a, a);
     glVertex3f(-a, -a, a); glVertex3f(-a, -a, -a);
 
-    // górna podstawa
     glVertex3f(-a, a, -a); glVertex3f(a, a, -a);
     glVertex3f(a, a, -a); glVertex3f(a, a, a);
     glVertex3f(a, a, a); glVertex3f(-a, a, a);
     glVertex3f(-a, a, a); glVertex3f(-a, a, -a);
 
-    // krawêdzie pionowe
     glVertex3f(-a, -a, -a); glVertex3f(-a, a, -a);
     glVertex3f(a, -a, -a); glVertex3f(a, a, -a);
     glVertex3f(a, -a, a); glVertex3f(a, a, a);
@@ -283,7 +273,6 @@ static void drawCubeWire(float s = 1.2f)
 
     glDisable(GL_POLYGON_OFFSET_LINE);
 
-    // Przywracamy oœwietlenie
     if (g_lightingEnabled)
     {
         glEnable(GL_LIGHTING);
@@ -300,31 +289,27 @@ static void drawInternalTriangle(float s = 1.2f)
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
 
-    // Obliczenie wektora normalnego dla trójk¹ta
     float edge1[3] = { v2[0] - v1[0], v2[1] - v1[1], v2[2] - v1[2] };
     float edge2[3] = { v3[0] - v1[0], v3[1] - v1[1], v3[2] - v1[2] };
 
-    // Iloczyn wektorowy (cross product)
     float normal[3];
     normal[0] = edge1[1] * edge2[2] - edge1[2] * edge2[1];
     normal[1] = edge1[2] * edge2[0] - edge1[0] * edge2[2];
     normal[2] = edge1[0] * edge2[1] - edge1[1] * edge2[0];
 
-    // Normalizacja
     float len = sqrtf(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
     normal[0] /= len;
     normal[1] /= len;
     normal[2] /= len;
 
     glBegin(GL_TRIANGLES);
-    glNormal3fv(normal);  // Ustawiamy normaln¹ dla ca³ego trójk¹ta
+    glNormal3fv(normal);  
     glColor3f(1.f, 0.f, 0.f); glVertex3fv(v1);
     glColor3f(0.f, 1.f, 0.f); glVertex3fv(v2);
     glColor3f(0.f, 0.f, 1.f); glVertex3fv(v3);
     glEnd();
 }
 
-// Rysowanie sto¿ka z normalnymi
 static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32)
 {
     glEnable(GL_DEPTH_TEST);
@@ -335,15 +320,14 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
     const float apex_z = 0.0f;
     const float base_y = -height / 2.0f;
 
-    // --- Materia³: polerowane z³oto (tylko na czas rysowania sto¿ka) ---
     glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_ENABLE_BIT);
-    glDisable(GL_COLOR_MATERIAL); // kolory glColor nie zmieniaj¹ ju¿ materia³u
+    glDisable(GL_COLOR_MATERIAL); 
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, PolishedGoldAmbient);
     glMaterialfv(GL_FRONT_AND_BACK, GL_DIFFUSE, PolishedGoldDiffuse);
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, PolishedGoldSpecular);
     glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, PolishedGoldShininess);
 
-    // Rysowanie œcian bocznych sto¿ka
+
     glBegin(GL_TRIANGLES);
     for (int i = 0; i < segments; i++)
     {
@@ -355,7 +339,7 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
         float x2 = radius * cosf(angle2);
         float z2 = radius * sinf(angle2);
 
-        // Obliczanie normalnych dla ka¿dego trójk¹ta
+ 
         float v1[3] = { apex_x, apex_y, apex_z };
         float v2[3] = { x1, base_y, z1 };
         float v3[3] = { x2, base_y, z2 };
@@ -387,9 +371,9 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
     }
     glEnd();
 
-    // Rysowanie podstawy sto¿ka
+  
     glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0.0f, -1.0f, 0.0f);  // Normalna skierowana w dó³
+    glNormal3f(0.0f, -1.0f, 0.0f);  
     glColor3f(0.0f, 0.5f, 0.0f);
     glVertex3f(0.0f, base_y, 0.0f);
     for (int i = 0; i <= segments; i++)
@@ -405,7 +389,7 @@ static void drawCone(float radius = 0.4f, float height = 0.8f, int segments = 32
 
 }
 
-// Rysowanie sfery z normalnymi
+
 static void drawSphere(float radius = 0.4f, int slices = 32, int stacks = 16)
 {
     glEnable(GL_DEPTH_TEST);
@@ -430,7 +414,7 @@ static void drawSphere(float radius = 0.4f, int slices = 32, int stacks = 16)
             float x2 = r2 * cosf(lng);
             float z2 = r2 * sinf(lng);
 
-            // Dla sfery, normalna w ka¿dym punkcie to znormalizowany wektor pozycji
+ 
             float nx1 = x1 / radius;
             float ny1 = y1 / radius;
             float nz1 = z1 / radius;
@@ -454,20 +438,20 @@ static void drawSphere(float radius = 0.4f, int slices = 32, int stacks = 16)
     }
 }
 
-// Rysowanie ma³ej kuli reprezentuj¹cej pozycjê œwiat³a
+
 static void drawLightMarker()
 {
-    glDisable(GL_LIGHTING);  // Marker sam siê œwieci
+    glDisable(GL_LIGHTING);  
 
     glPushMatrix();
     glTranslatef(g_lightPosX, g_lightPosY, g_lightPosZ);
 
-    // Rysujemy ma³¹ ¿ó³t¹ kulkê
+
     const float r = 0.1f;
     const int slices = 16;
     const int stacks = 8;
 
-    glColor3f(1.0f, 1.0f, 0.0f);  // ¯ó³ty kolor
+    glColor3f(1.0f, 1.0f, 0.0f);  
 
     for (int i = 0; i < stacks; i++)
     {
@@ -507,7 +491,6 @@ static void drawWaveSurface(float size = 2.0f, int resolution = 40)
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
 
-    // U¿yj materia³u z³ota tak jak sto¿ek
     glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT | GL_ENABLE_BIT);
     glDisable(GL_COLOR_MATERIAL);
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, PolishedGoldAmbient);
@@ -545,6 +528,35 @@ static void drawWaveSurface(float size = 2.0f, int resolution = 40)
     glPopAttrib();
 }
 
+static void drawTransparentQuad(float size = 1.5f)
+{
+    glDisable(GL_LIGHTING);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glDepthMask(GL_FALSE);
+
+    const float halfSize = size * 1.0f;
+
+    glBegin(GL_QUADS);
+    glColor4f(0.2f, 0.5f, 0.8f, 0.5f); 
+    glVertex3f(1.5f, -halfSize, -halfSize);
+    glVertex3f(1.5f, halfSize, -halfSize);
+    glVertex3f(1.5f, halfSize, halfSize);
+    glVertex3f(1.5f, -halfSize, halfSize);
+    glEnd();
+
+    
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+
+    if (g_lightingEnabled)
+    {
+        glEnable(GL_LIGHTING);
+    }
+}
+
 static void renderScene()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -556,7 +568,6 @@ static void renderScene()
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
-    // Zabezpieczenie przed problemem z theta = 0 lub 180 (gimbal lock)
     float theta_clamped = g_theta;
     if (theta_clamped < 0.1f) theta_clamped = 0.1f;
     if (theta_clamped > 179.9f) theta_clamped = 179.9f;
@@ -569,7 +580,6 @@ static void renderScene()
 
     lookAtGL(x, y, z, 0.f, 0.f, 0.f, 0.f, 1.f, 0.f);
 
-    // Aktualizacja oœwietlenia (pozycja œwiat³a musi byæ ustawiona po ustawieniu kamery)
     setupLighting();
 
     glPushMatrix();
@@ -583,6 +593,11 @@ static void renderScene()
     if (g_showWaveSurface)
     {
         drawWaveSurface();
+    }
+
+    if (g_showTransparentQuad)
+    {
+        drawTransparentQuad();
     }
 
     if (g_showTriangle)
@@ -613,7 +628,6 @@ static void renderScene()
 
     glPopMatrix();
 
-    // Rysujemy marker pozycji œwiat³a
     if (g_lightingEnabled)
     {
         drawLightMarker();
@@ -648,8 +662,58 @@ int main()
         while (window.pollEvent(event))
         {
             ImGui::SFML::ProcessEvent(event);
+            if (!ImGui::GetIO().WantCaptureMouse)
+            {
+                if (event.type == sfe::MouseButtonPressed && event.mouseButton.button == sf::Mouse::Left)
+                {
+                    g_mousePressed = true;
+                    g_lastMouseX = (float)event.mouseButton.x;
+                    g_lastMouseY = (float)event.mouseButton.y;
+                }
+
+                if (event.type == sfe::MouseButtonReleased && event.mouseButton.button == sf::Mouse::Left)
+                {
+                    g_mousePressed = false;
+                }
+
+                if (event.type == sfe::MouseMoved && g_mousePressed)
+                {
+                    float deltaX = (float)event.mouseMove.x - g_lastMouseX;
+                    float deltaY = (float)event.mouseMove.y - g_lastMouseY;
+
+                    g_phi -= deltaX * g_mouseSensitivity;
+                    g_theta += deltaY * g_mouseSensitivity;
+
+                    if (g_phi > 360.0f) g_phi -= 360.0f;
+                    if (g_phi < 0.0f) g_phi += 360.0f;
+                    if (g_theta < 0.1f) g_theta = 0.1f;
+                    if (g_theta > 89.9f) g_theta = 89.9f;
+
+                    g_lastMouseX = (float)event.mouseMove.x;
+                    g_lastMouseY = (float)event.mouseMove.y;
+                }
+            }
             if (event.type == sfe::Closed) window.close();
             if (event.type == sfe::KeyPressed && event.key.code == sfk::Escape) window.close();
+            if (event.type == sfe::KeyPressed && event.key.code == sfk::F1)
+            {
+
+                sf::Texture screenshot;
+                screenshot.create(window.getSize().x, window.getSize().y);
+                screenshot.update(window);
+
+
+                std::string filename = "screenshot_" + std::to_string(g_screenshotCounter++) + ".png";
+
+                if (screenshot.copyToImage().saveToFile(filename))
+                {
+                    std::cout << "Screenshot saved as: " << filename << std::endl;
+                }
+                else
+                {
+                    std::cout << "Failed to save screenshot!" << std::endl;
+                }
+            }
             if (event.type == sfe::Resized)
             {
                 g_width = event.size.width;
@@ -661,10 +725,9 @@ int main()
         ImGui::SFML::Update(window, deltaClock.restart());
         g_waveTime = animClock.getElapsedTime().asSeconds() * 2.0f;
 
-        // Okno kontroli kamery
         ImGui::Begin("Camera");
         ImGui::SliderFloat("R", &g_R, 1.0f, 10.0f, "%.3f");
-        // theta nie mo¿e byæ 0 lub 180 (gimbal lock - wektor up równoleg³y do kierunku patrzenia)
+
         ImGui::SliderFloat("theta", &g_theta, 0.1f, 89.9f, "%.0f deg");
         ImGui::SliderFloat("phi", &g_phi, 0.0f, 360.0f, "%.0f deg");
 
@@ -672,6 +735,7 @@ int main()
         ImGui::Separator();
         ImGui::Spacing();
 
+        
         bool projectionChanged = ImGui::Checkbox("Orthographic Projection", &g_orthographic);
 
         ImGui::Spacing();
@@ -715,9 +779,12 @@ int main()
             setupProjection(g_width, g_height);
         }
 
+        ImGui::Separator();
+        ImGui::Text("Mouse Control:");
+        ImGui::SliderFloat("Mouse Sensitivity", &g_mouseSensitivity, 0.1f, 1.0f, "%.2f");
+
         ImGui::End();
 
-        // NOWE OKNO: Lighting Control
         ImGui::Begin("Lighting");
 
         if (ImGui::Checkbox("Enable Lighting", &g_lightingEnabled))
@@ -783,27 +850,26 @@ int main()
 
         ImGui::End();
 
-        // Okno widocznoœci obiektów
         ImGui::Begin("Objects Visibility");
         ImGui::Checkbox("Show Triangle", &g_showTriangle);
         ImGui::Checkbox("Show Cube", &g_showCube);
         ImGui::Checkbox("Show Cone", &g_showCone);
         ImGui::Checkbox("Show Sphere", &g_showSphere);
         ImGui::Checkbox("Show Wave Surface", &g_showWaveSurface);
+        ImGui::Checkbox("Show Transparent Quad", &g_showTransparentQuad);
 
         ImGui::Spacing();
         if (ImGui::Button("Show All"))
         {
-            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = true;
+            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = g_showTransparentQuad = true;
         }
         ImGui::SameLine();
         if (ImGui::Button("Hide All"))
         {
-            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = false;
+            g_showTriangle = g_showCube = g_showCone = g_showSphere = g_showWaveSurface = g_showTransparentQuad = false;
         }
         ImGui::End();
 
-        // Okno transformacji sceny
         ImGui::Begin("Scene Transform");
 
         if (ImGui::CollapsingHeader("Scale", ImGuiTreeNodeFlags_DefaultOpen))
